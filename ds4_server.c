@@ -14608,6 +14608,19 @@ static void test_json_string_handles_surrogates(void) {
     free(s);
 }
 
+static void test_messages_parse_backslashes_inside_backticks(void) {
+    const char *p =
+        "[{\"role\":\"system\",\"content\":\"Run `rg -o '^\\\\s*(def|class|struct|function|fn)\\\\s+\\\\w+' .` and say \\\"done\\\".\"}]";
+    chat_msgs msgs = {0};
+    TEST_ASSERT(parse_messages(&p, &msgs));
+    TEST_ASSERT(*p == '\0');
+    TEST_ASSERT(msgs.len == 1);
+    TEST_ASSERT(!strcmp(msgs.v[0].role, "system"));
+    TEST_ASSERT(!strcmp(msgs.v[0].content,
+                        "Run `rg -o '^\\s*(def|class|struct|function|fn)\\s+\\w+' .` and say \"done\"."));
+    chat_msgs_free(&msgs);
+}
+
 static void test_model_metadata_clamps_completion_to_context(void) {
     buf b = {0};
     append_model_json_values(&b, "deepseek-v4-flash", "DeepSeek V4 Flash",
@@ -15833,6 +15846,7 @@ static void ds4_server_unit_tests_run(void) {
     test_json_skip_has_nesting_limit();
     test_json_parser_handles_tool_heavy_requests();
     test_json_string_handles_surrogates();
+    test_messages_parse_backslashes_inside_backticks();
     test_model_metadata_clamps_completion_to_context();
     test_client_socket_nonblocking_flag();
     test_thinking_state_tracks_prompt_and_generated_tags();
